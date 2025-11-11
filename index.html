@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulation - Synthèse Additive des Couleurs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 0;
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #ff006e, #8338ec, #3a86ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            color: #a0a0a0;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .simulation-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .controls-section {
+            margin-bottom: 30px;
+        }
+
+        .controls-section h3 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #ffffff;
+        }
+
+        .color-control {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .color-control label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .color-control.red label { color: #ff6b6b; }
+        .color-control.green label { color: #51cf66; }
+        .color-control.blue label { color: #339af0; }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider {
+            flex: 1;
+            height: 8px;
+            border-radius: 4px;
+            outline: none;
+            -webkit-appearance: none;
+            background: linear-gradient(to right, #333, currentColor);
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: currentColor;
+            cursor: pointer;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: currentColor;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .intensity-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .color-display {
+            margin-top: 30px;
+            padding: 30px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .color-result {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .color-info {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .rgb-values {
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            color: #a0a0a0;
+        }
+
+        .overlap-visualization {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+        }
+
+        .light-sources {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .light-source {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .light-source.red { background: rgba(255, 0, 0, 0.3); }
+        .light-source.green { background: rgba(0, 255, 0, 0.3); }
+        .light-source.blue { background: rgba(0, 0, 255, 0.3); }
+
+        .theory-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .theory-section h3 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: #ffffff;
+        }
+
+        .theory-content {
+            line-height: 1.8;
+            color: #e0e0e0;
+        }
+
+        .theory-content p {
+            margin-bottom: 15px;
+        }
+
+        .color-mixing-demo {
+            margin: 30px 0;
+            padding: 25px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+        }
+
+        .color-combinations {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .combination {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .combination-color {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .reset-button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            background: linear-gradient(45deg, #ff006e, #8338ec);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .reset-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 0, 110, 0.3);
+        }
+
+        .experiment-guide {
+            margin-top: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .experiment-guide h3 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: #ffffff;
+        }
+
+        .experiment-steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .step {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            border-left: 4px solid #8338ec;
+        }
+
+        .step-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #8338ec;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .color-result {
+                width: 150px;
+                height: 150px;
+            }
+            
+            .light-sources {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.8s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="container">
+        <header class="header fade-in">
+            <h1><i class="fas fa-palette"></i> Synthèse Additive des Couleurs</h1>
+            <p>Découvrez expérimentalement comment trois lumières colorées (rouge, vert, bleu) suffisent pour créer toutes les couleurs visibles</p>
+        </header>
+
+        <main class="main-content">
+            <section class="simulation-panel fade-in">
+                <div class="controls-section">
+                    <h3><i class="fas fa-sliders-h"></i> Contrôles des Lumières</h3>
+                    
+                    <div class="color-control red">
+                        <label for="red-slider">Lumière Rouge</label>
+                        <div class="slider-container">
+                            <input type="range" id="red-slider" class="slider" min="0" max="255" value="0">
+                            <span class="intensity-value" id="red-value">0</span>
+                        </div>
+                    </div>
+
+                    <div class="color-control green">
+                        <label for="green-slider">Lumière Verte</label>
+                        <div class="slider-container">
+                            <input type="range" id="green-slider" class="slider" min="0" max="255" value="0">
+                            <span class="intensity-value" id="green-value">0</span>
+                        </div>
+                    </div>
+
+                    <div class="color-control blue">
+                        <label for="blue-slider">Lumière Bleue</label>
+                        <div class="slider-container">
+                            <input type="range" id="blue-slider" class="slider" min="0" max="255" value="0">
+                            <span class="intensity-value" id="blue-value">0</span>
+                        </div>
+                    </div>
+
+                    <button class="reset-button" onclick="resetColors()">
+                        <i class="fas fa-refresh"></i> Réinitialiser
+                    </button>
+                </div>
+
+                <div class="color-display">
+                    <div class="color-result" id="color-result"></div>
+                    <div class="color-info" id="color-name">Noir</div>
+                    <div class="rgb-values" id="rgb-display">RGB(0, 0, 0)</div>
+                </div>
+
+                <div class="overlap-visualization">
+                    <h4>Visualisation des Sources Lumineuses</h4>
+                    <div class="light-sources">
+                        <div class="light-source red" id="red-light">R</div>
+                        <div class="light-source green" id="green-light">V</div>
+                        <div class="light-source blue" id="blue-light">B</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="theory-section fade-in">
+                <h3><i class="fas fa-lightbulb"></i> Théorie de la Synthèse Additive</h3>
+                <div class="theory-content">
+                    <p>La synthèse additive des couleurs est le principe selon lequel toutes les couleurs peuvent être créées en combinant différentes intensités de lumière rouge, verte et bleue.</p>
+                    
+                    <p><strong>Les trois couleurs primaires de la lumière sont :</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li><span style="color: #ff6b6b;">Rouge (Red)</span></li>
+                        <li><span style="color: #51cf66;">Vert (Green)</span></li>
+                        <li><span style="color: #339af0;">Bleu (Blue)</span></li>
+                    </ul>
+
+                    <div class="color-mixing-demo">
+                        <h4>Combinaisons de Couleurs</h4>
+                        <div class="color-combinations">
+                            <div class="combination">
+                                <div class="combination-color" style="background: #ff0000;"></div>
+                                <div>Rouge</div>
+                            </div>
+                            <div class="combination">
+                                <div class="combination-color" style="background: #00ff00;"></div>
+                                <div>Vert</div>
+                            </div>
+                            <div class="combination">
+                                <div class="combination-color" style="background: #0000ff;"></div>
+                                <div>Bleu</div>
+                            </div>
+                            <div class="combination">
+                                <div class="combination-color" style="background: #ffff00;"></div>
+                                <div>Rouge + Vert = Jaune</div>
+                            </div>
+                            <div class="combination">
+                                <div class="combination-color" style="background: #ff00ff;"></div>
+                                <div>Rouge + Bleu = Magenta</div>
+                            </div>
+                            <div class="combination">
+                                <div class="combination-color" style="background: #00ffff;"></div>
+                                <div>Vert + Bleu = Cyan</div>
+                            </div>
+                            <div class="combination">
+                                <div class="combination-color" style="background: #ffffff;"></div>
+                                <div>Rouge + Vert + Bleu = Blanc</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p><strong>Applications réelles :</strong></p>
+                    <ul style="margin-left: 20px;">
+                        <li>Écrans d'ordinateurs, téléviseurs et smartphones</li>
+                        <li>Éclairage LED RGB</li>
+                        <li>Projecteurs et systèmes d'éclairage scénique</li>
+                        <li>Photographie et cinéma numérique</li>
+                    </ul>
+                </div>
+            </section>
+        </main>
+
+        <section class="experiment-guide fade-in">
+            <h3><i class="fas fa-flask"></i> Guide pour l'Expérience</h3>
+            <div class="experiment-steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <h4>Observer les couleurs primaires</h4>
+                    <p>Commencez par activer chaque lumière primaire individuellement pour observer le rouge, le vert et le bleu pures.</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <h4>Créer les couleurs secondaires</h4>
+                    <p>Combinez deux lumières primaires pour créer le jaune (rouge+vert), le cyan (vert+bleu) et le magenta (rouge+bleu).</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <h4>Explorer les nuances</h4>
+                    <p>Modifiez les intensités pour créer des milliers de couleurs différentes. Observez comment chaque couleur est formée.</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <h4>Créer le blanc</h4>
+                    <p>Activez les trois lumières à pleine intensité pour observer la création de la lumière blanche.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Variables pour stocker les valeurs RGB
+        let redValue = 0;
+        let greenValue = 0;
+        let blueValue = 0;
+
+        // Fonction pour mettre à jour l'affichage de la couleur
+        function updateColorDisplay() {
+            const colorResult = document.getElementById('color-result');
+            const colorName = document.getElementById('color-name');
+            const rgbDisplay = document.getElementById('rgb-display');
+            
+            // Mettre à jour la couleur affichée
+            const color = `rgb(${redValue}, ${greenValue}, ${blueValue})`;
+            colorResult.style.backgroundColor = color;
+            
+            // Mettre à jour l'affichage RGB
+            rgbDisplay.textContent = `RGB(${redValue}, ${greenValue}, ${blueValue})`;
+            
+            // Déterminer le nom de la couleur
+            let name = '';
+            if (redValue === 0 && greenValue === 0 && blueValue === 0) {
+                name = 'Noir';
+            } else if (redValue === 255 && greenValue === 255 && blueValue === 255) {
+                name = 'Blanc';
+            } else if (redValue === 255 && greenValue === 0 && blueValue === 0) {
+                name = 'Rouge';
+            } else if (redValue === 0 && greenValue === 255 && blueValue === 0) {
+                name = 'Vert';
+            } else if (redValue === 0 && greenValue === 0 && blueValue === 255) {
+                name = 'Bleu';
+            } else if (redValue === 255 && greenValue === 255 && blueValue === 0) {
+                name = 'Jaune';
+            } else if (redValue === 255 && greenValue === 0 && blueValue === 255) {
+                name = 'Magenta';
+            } else if (redValue === 0 && greenValue === 255 && blueValue === 255) {
+                name = 'Cyan';
+            } else {
+                name = 'Couleur personnalisée';
+            }
+            colorName.textContent = name;
+            
+            // Mettre à jour l'intensité des lumières visuelles
+            updateLightSources();
+        }
+
+        // Fonction pour mettre à jour les sources lumineuses
+        function updateLightSources() {
+            const redLight = document.getElementById('red-light');
+            const greenLight = document.getElementById('green-light');
+            const blueLight = document.getElementById('blue-light');
+            
+            redLight.style.backgroundColor = `rgba(255, 0, 0, ${redValue / 255})`;
+            redLight.style.boxShadow = redValue > 0 ? `0 0 ${redValue / 4}px rgba(255, 0, 0, 0.8)` : 'none';
+            
+            greenLight.style.backgroundColor = `rgba(0, 255, 0, ${greenValue / 255})`;
+            greenLight.style.boxShadow = greenValue > 0 ? `0 0 ${greenValue / 4}px rgba(0, 255, 0, 0.8)` : 'none';
+            
+            blueLight.style.backgroundColor = `rgba(0, 0, 255, ${blueValue / 255})`;
+            blueLight.style.boxShadow = blueValue > 0 ? `0 0 ${blueValue / 4}px rgba(0, 0, 255, 0.8)` : 'none';
+        }
+
+        // Fonction pour réinitialiser les couleurs
+        function resetColors() {
+            redValue = 0;
+            greenValue = 0;
+            blueValue = 0;
+            
+            document.getElementById('red-slider').value = 0;
+            document.getElementById('green-slider').value = 0;
+            document.getElementById('blue-slider').value = 0;
+            
+            document.getElementById('red-value').textContent = '0';
+            document.getElementById('green-value').textContent = '0';
+            document.getElementById('blue-value').textContent = '0';
+            
+            updateColorDisplay();
+        }
+
+        // Configuration des écouteurs d'événements pour les sliders
+        document.getElementById('red-slider').addEventListener('input', function(e) {
+            redValue = parseInt(e.target.value);
+            document.getElementById('red-value').textContent = redValue;
+            updateColorDisplay();
+        });
+
+        document.getElementById('green-slider').addEventListener('input', function(e) {
+            greenValue = parseInt(e.target.value);
+            document.getElementById('green-value').textContent = greenValue;
+            updateColorDisplay();
+        });
+
+        document.getElementById('blue-slider').addEventListener('input', function(e) {
+            blueValue = parseInt(e.target.value);
+            document.getElementById('blue-value').textContent = blueValue;
+            updateColorDisplay();
+        });
+
+        // Initialisation de l'affichage
+        updateColorDisplay();
+
+        // Animation d'apparition pour les éléments
+        document.addEventListener('DOMContentLoaded', function() {
+            const elements = document.querySelectorAll('.fade-in');
+            elements.forEach((el, index) => {
+                setTimeout(() => {
+                    el.style.opacity = '1';
+                    el.style.transform = 'translateY(0)';
+                }, index * 200);
+            });
+        });
+
+        // Effet de survol sur la zone de couleur
+        document.getElementById('color-result').addEventListener('mouseenter', function() {
+            this.style.transform = 'scale(1.05)';
+        });
+
+        document.getElementById('color-result').addEventListener('mouseleave', function() {
+            this.style.transform = 'scale(1)';
+        });
+    </script>
+</body>
+</html>
